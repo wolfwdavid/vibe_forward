@@ -1,5 +1,5 @@
 <script>
-	import { EXAMPLES } from '$lib/constants/toolRegistry.js';
+	import { EXAMPLES, getRandomExample } from '$lib/constants/toolRegistry.js';
 	import { pyodideReady } from '$lib/stores/pyodide.js';
 	import { enabledToolList, enabledToolCount } from '$lib/stores/tools.js';
 	import { analysisState, runAnalysis } from '$lib/stores/analysis.js';
@@ -10,7 +10,14 @@
 	let warning = '';
 
 	function onExampleChange(e) {
-		text = EXAMPLES[e.target.value] || '';
+		const choice = e.target.value;
+		if (choice) {
+			text = getRandomExample(choice);
+			// Reset so re-selecting the same option re-rolls a new variant
+			e.target.value = '';
+		} else {
+			text = '';
+		}
 	}
 
 	function onFileExtracted(e) {
