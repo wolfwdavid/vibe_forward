@@ -156,6 +156,27 @@ main {
 	font-weight: 500;
 }
 
+/* ── URL Input ── */
+.url-input { margin: 1rem 0; }
+.url-input label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+.url-row { display: flex; gap: 0.5rem; }
+.url-row input {
+	flex: 1; padding: 0.6rem; border: 2px solid var(--color-border); border-radius: 6px;
+	font-size: 0.95rem; font-family: inherit; background: var(--color-bg); color: var(--color-text);
+}
+.url-row input:focus { border-color: var(--color-focus); }
+.url-row input:disabled { opacity: 0.6; }
+.url-btn {
+	padding: 0 1rem; border: 2px solid var(--color-focus); border-radius: 6px;
+	background: var(--color-focus); color: #fff; cursor: pointer; font-weight: 600;
+	font-size: 0.9rem; white-space: nowrap;
+}
+.url-btn:hover:not(:disabled) { background: #1445b0; }
+.url-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.url-status {
+	margin: 0.5rem 0 0 0; font-size: 0.85rem; color: var(--color-muted); font-weight: 500;
+}
+
 /* ── Example Source Attribution ── */
 .example-source {
 	font-size: 0.85rem; color: var(--color-muted);

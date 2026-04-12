@@ -5,6 +5,7 @@
 	import { analysisState, runAnalysis } from '$lib/stores/analysis.js';
 	import { t } from '$lib/stores/locale.js';
 	import FileUpload from './FileUpload.svelte';
+	import UrlInput from './UrlInput.svelte';
 
 	let text = '';
 	let warning = '';
@@ -28,6 +29,11 @@
 		exampleSource = `Uploaded file: ${e.detail.fileName}`;
 	}
 
+	function onUrlExtracted(e) {
+		text = e.detail.text;
+		exampleSource = `Fetched from: ${e.detail.url}`;
+	}
+
 	async function onAnalyze() {
 		warning = '';
 		if (!text.trim()) { warning = $t('input.warning.empty'); return; }
@@ -46,6 +52,8 @@
 	</select>
 
 	<FileUpload on:extracted={onFileExtracted} />
+
+	<UrlInput on:extracted={onUrlExtracted} />
 
 	<div class="input-divider" role="separator"><span>{$t('input.divider')}</span></div>
 
