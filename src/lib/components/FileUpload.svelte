@@ -1,6 +1,7 @@
 <script>
 	import { createEventDispatcher } from 'svelte';
 	import { t } from '$lib/stores/locale.js';
+	import { getPyodide } from '$lib/stores/pyodide.js';
 
 	const dispatch = createEventDispatcher();
 	const ACCEPTED = '.txt,.md,.html,.htm,.pdf';
@@ -42,6 +43,72 @@
 	}
 
 	async function extractPdfText(file) {
+		// Try Pyodide-based extraction first (handles compressed streams)
+		const pyodide = getPyodide();
+		if (pyodide) {
+			try {
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				pyodide.globals.set('_pdf_bytes', pyodide.toPy(bytes));
+				const text = pyodide.runPython(`
+import io, re
+
+data = bytes(_pdf_bytes)
+
+# Decompress any FlateDecode streams and extract text
+import zlib
+
+text_parts = []
+
+# Find all stream objects and decompress them
+stream_pattern = rb'stream\\r?\\n(.+?)\\r?\\nendstream'
+for match in re.finditer(stream_pattern, data, re.DOTALL):
+    raw = match.group(1)
+    # Try zlib decompression (FlateDecode - most common in modern PDFs)
+    for start in range(min(10, len(raw))):
+        try:
+            decompressed = zlib.decompress(raw[start:])
+            # Extract text operators from decompressed stream
+            decoded = decompressed.decode('latin-1', errors='ignore')
+            # BT...ET blocks
+            for bt_match in re.finditer(r'BT(.+?)ET', decoded, re.DOTALL):
+                block = bt_match.group(1)
+                # Tj operator: (text) Tj
+                for tj in re.findall(r'\\(([^)]*)\\)\\s*Tj', block):
+                    text_parts.append(tj)
+                # TJ operator: [(text) kern (text)] TJ
+                for tja in re.findall(r'\\[([^\\]]*)\\]\\s*TJ', block):
+                    for piece in re.findall(r'\\(([^)]*)\\)', tja):
+                        text_parts.append(piece)
+            break
+        except Exception:
+            continue
+
+# Also try uncompressed BT/ET blocks in raw data
+raw_text = data.decode('latin-1', errors='ignore')
+for bt_match in re.finditer(r'BT(.+?)ET', raw_text, re.DOTALL):
+    block = bt_match.group(1)
+    for tj in re.findall(r'\\(([^)]*)\\)\\s*Tj', block):
+        if tj not in text_parts:
+            text_parts.append(tj)
+    for tja in re.findall(r'\\[([^\\]]*)\\]\\s*TJ', block):
+        for piece in re.findall(r'\\(([^)]*)\\)', tja):
+            if piece not in text_parts:
+                text_parts.append(piece)
+
+result = ' '.join(text_parts)
+# Clean up PDF escape sequences
+result = result.replace('\\\\n', ' ').replace('\\\\r', '').replace('\\\\t', ' ')
+result = re.sub(r'\\s+', ' ', result).strip()
+result
+`);
+				pyodide.globals.delete('_pdf_bytes');
+				if (text && text.length > 20) return text;
+			} catch (e) {
+				console.warn('Pyodide PDF extraction failed, trying JS fallback:', e);
+			}
+		}
+
+		// JS fallback for simple uncompressed PDFs
 		const bytes = await file.arrayBuffer();
 		const uint8 = new Uint8Array(bytes);
 		let raw = '';
@@ -56,12 +123,7 @@
 			const tjArrays = block.match(/\[(.*?)\]\s*TJ/g) || [];
 			for (const tja of tjArrays) { const parts = tja.match(/\(([^)]*)\)/g) || []; for (const p of parts) { const inner = p.match(/\(([^)]*)\)/); if (inner) textChunks.push(inner[1]); } }
 		}
-		let text = textChunks.join(' ').replace(/\\n/g, '\n').replace(/\\r/g, '').replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\s+/g, ' ');
-		if (!text.trim()) {
-			const asciiRuns = raw.match(/[\x20-\x7E]{20,}/g) || [];
-			text = asciiRuns.filter(r => !r.includes('/') && !r.includes('<<') && !r.includes('stream')).join(' ').replace(/\s+/g, ' ');
-		}
-		return text;
+		return textChunks.join(' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ');
 	}
 </script>
 
