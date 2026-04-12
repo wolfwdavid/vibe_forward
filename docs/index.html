@@ -7,18 +7,18 @@
 	<title>AI Trust Dashboard</title>
 	<script src="https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js" crossorigin="anonymous"></script>
 	<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" crossorigin="anonymous"></script>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.js" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" crossorigin="anonymous"></script>
 	<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" crossorigin="anonymous"></script>
 	<script>
 		if (window['pdfjsLib']) {
-			window['pdfjsLib'].GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js';
+			window['pdfjsLib'].GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 		}
 	</script>
-	<link href="./_app/immutable/entry/start.B9fP3Wsr.js" rel="modulepreload">
-		<link href="./_app/immutable/chunks/BNARs_o9.js" rel="modulepreload">
+	<link href="./_app/immutable/entry/start.E4sTwpau.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/C24zN0ws.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/ClSAPf6j.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/C8gXDUDg.js" rel="modulepreload">
-		<link href="./_app/immutable/entry/app.CKv3tz9R.js" rel="modulepreload">
+		<link href="./_app/immutable/entry/app.C00Y1K_w.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/BcgnSMxp.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/DXLwiZ0H.js" rel="modulepreload">
 		
@@ -27,7 +27,7 @@
 	
 			<script>
 				{
-					__sveltekit_8xrf1z = {
+					__sveltekit_59j55r = {
 						base: new URL(".", location).pathname.slice(0, -1),
 						assets: "/vibe_forward"
 					};
@@ -35,8 +35,8 @@
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("./_app/immutable/entry/start.B9fP3Wsr.js"),
-						import("./_app/immutable/entry/app.CKv3tz9R.js")
+						import("./_app/immutable/entry/start.E4sTwpau.js"),
+						import("./_app/immutable/entry/app.C00Y1K_w.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element);
 					});
