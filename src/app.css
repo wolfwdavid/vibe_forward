@@ -135,6 +135,36 @@ main {
 .progress-fill { height: 100%; background: var(--color-focus); width: 0%; transition: width 0.3s; }
 .progress-text { color: var(--color-muted); font-size: 0.85rem; margin-top: 0.3rem; }
 
+/* ── File Upload Zone ── */
+.upload-zone {
+	border: 2px dashed var(--color-border-strong); border-radius: 8px;
+	padding: 1.5rem; text-align: center; margin-bottom: 1rem;
+	transition: border-color 0.2s, background 0.2s;
+}
+.upload-zone.dragover {
+	border-color: var(--color-focus); background: rgba(26, 86, 219, 0.05);
+}
+.upload-prompt { margin: 0 0 0.3rem 0; font-size: 0.95rem; }
+.upload-link {
+	color: var(--color-focus); font-weight: 600; cursor: pointer;
+	text-decoration: underline; text-underline-offset: 2px;
+}
+.upload-link:hover { text-decoration-thickness: 2px; }
+.upload-formats { margin: 0; font-size: 0.8rem; color: var(--color-muted); }
+.upload-status {
+	margin: 0.5rem 0 0 0; font-size: 0.85rem; color: var(--color-text);
+	font-weight: 500;
+}
+
+/* ── Input Divider ── */
+.input-divider {
+	display: flex; align-items: center; gap: 1rem; margin: 1rem 0;
+	color: var(--color-muted); font-size: 0.85rem;
+}
+.input-divider::before, .input-divider::after {
+	content: ''; flex: 1; height: 1px; background: var(--color-border);
+}
+
 /* ── Metrics Grid ── */
 .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0; }
 .metric-card {

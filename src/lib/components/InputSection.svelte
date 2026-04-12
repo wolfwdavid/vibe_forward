@@ -3,12 +3,17 @@
 	import { pyodideReady } from '$lib/stores/pyodide.js';
 	import { enabledToolList, enabledToolCount } from '$lib/stores/tools.js';
 	import { analysisState, runAnalysis } from '$lib/stores/analysis.js';
+	import FileUpload from './FileUpload.svelte';
 
 	let text = '';
 	let warning = '';
 
 	function onExampleChange(e) {
 		text = EXAMPLES[e.target.value] || '';
+	}
+
+	function onFileExtracted(e) {
+		text = e.detail.text;
 	}
 
 	async function onAnalyze() {
@@ -27,6 +32,10 @@
 			<option value={name}>{name}</option>
 		{/each}
 	</select>
+
+	<FileUpload on:extracted={onFileExtracted} />
+
+	<div class="input-divider" role="separator"><span>or paste text directly</span></div>
 
 	<label for="text-input">AI-generated text to analyze</label>
 	<textarea id="text-input" rows="6" placeholder="Paste any AI-generated text here..." bind:value={text}></textarea>
