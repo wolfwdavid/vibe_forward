@@ -12,3 +12,5 @@ env/
 venv/
 .streamlit/
 .claude/
+node_modules/
+.svelte-kit/
