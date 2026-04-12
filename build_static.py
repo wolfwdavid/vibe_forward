@@ -269,6 +269,21 @@ details[open] summary {{ margin-bottom: 0.5rem; }}
 }}
 [hidden] {{ display: none !important; }}
 
+/* Sidebar toggle button */
+#sidebar-toggle {{
+    position: fixed; top: 0.75rem; left: 0.75rem; z-index: 10001;
+    background: {focus}; color: #fff; border: none; border-radius: 6px;
+    width: 40px; height: 40px; font-size: 1.4rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}}
+#sidebar-toggle:hover {{ background: #1445b0; }}
+body.dark #sidebar-toggle {{ background: #2563eb; }}
+body.dark #sidebar-toggle:hover {{ background: #3b82f6; }}
+
+/* Sidebar collapsed state */
+#sidebar.collapsed {{ display: none; }}
+
 /* Responsive */
 @media (max-width: 768px) {{
     body {{ flex-direction: column; }}
@@ -355,6 +370,8 @@ def generate_html():
 </head>
 <body>
   <a class="skip-nav" href="#main-content">Skip to main content</a>
+
+  <button id="sidebar-toggle" type="button" aria-label="Toggle sidebar" aria-expanded="true">&#9776;</button>
 
   <div id="loading-overlay" role="status" aria-live="polite">
     <div class="loading-spinner" aria-hidden="true"></div>
@@ -501,6 +518,15 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
   applyTheme(isDark() ? 'light' : 'dark');
 });
 
+// ── Sidebar Toggle ──
+document.getElementById('sidebar-toggle').addEventListener('click', () => {
+  const sidebar = document.getElementById('sidebar');
+  const btn = document.getElementById('sidebar-toggle');
+  const collapsed = sidebar.classList.toggle('collapsed');
+  btn.setAttribute('aria-expanded', !collapsed);
+  btn.innerHTML = collapsed ? '&#9776;' : '&#10005;';
+});
+
 // ── B. Pyodide Bootstrap ──
 let pyodide = null;
 
@@ -509,9 +535,6 @@ async function initPyodide() {
   try {
     status.textContent = 'Loading Python runtime (first visit may take a few seconds)...';
     pyodide = await loadPyodide();
-
-    status.textContent = 'Installing numpy...';
-    await pyodide.loadPackage('numpy');
 
     status.textContent = 'Loading analysis packages...';
     const resp = await fetch('python_packages.zip');

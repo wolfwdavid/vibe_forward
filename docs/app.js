@@ -43,6 +43,15 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
   applyTheme(isDark() ? 'light' : 'dark');
 });
 
+// ── Sidebar Toggle ──
+document.getElementById('sidebar-toggle').addEventListener('click', () => {
+  const sidebar = document.getElementById('sidebar');
+  const btn = document.getElementById('sidebar-toggle');
+  const collapsed = sidebar.classList.toggle('collapsed');
+  btn.setAttribute('aria-expanded', !collapsed);
+  btn.innerHTML = collapsed ? '&#9776;' : '&#10005;';
+});
+
 // ── B. Pyodide Bootstrap ──
 let pyodide = null;
 
@@ -51,9 +60,6 @@ async function initPyodide() {
   try {
     status.textContent = 'Loading Python runtime (first visit may take a few seconds)...';
     pyodide = await loadPyodide();
-
-    status.textContent = 'Installing numpy...';
-    await pyodide.loadPackage('numpy');
 
     status.textContent = 'Loading analysis packages...';
     const resp = await fetch('python_packages.zip');

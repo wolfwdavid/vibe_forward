@@ -188,6 +188,21 @@ details[open] summary { margin-bottom: 0.5rem; }
 }
 [hidden] { display: none !important; }
 
+/* Sidebar toggle button */
+#sidebar-toggle {
+    position: fixed; top: 0.75rem; left: 0.75rem; z-index: 10001;
+    background: #1a56db; color: #fff; border: none; border-radius: 6px;
+    width: 40px; height: 40px; font-size: 1.4rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+#sidebar-toggle:hover { background: #1445b0; }
+body.dark #sidebar-toggle { background: #2563eb; }
+body.dark #sidebar-toggle:hover { background: #3b82f6; }
+
+/* Sidebar collapsed state */
+#sidebar.collapsed { display: none; }
+
 /* Responsive */
 @media (max-width: 768px) {
     body { flex-direction: column; }
