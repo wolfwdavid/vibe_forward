@@ -8,20 +8,24 @@
 
 	let text = '';
 	let warning = '';
+	let exampleSource = '';
 
 	function onExampleChange(e) {
 		const choice = e.target.value;
 		if (choice) {
-			text = getRandomExample(choice);
-			// Reset so re-selecting the same option re-rolls a new variant
+			const picked = getRandomExample(choice);
+			text = picked.text;
+			exampleSource = picked.source;
 			e.target.value = '';
 		} else {
 			text = '';
+			exampleSource = '';
 		}
 	}
 
 	function onFileExtracted(e) {
 		text = e.detail.text;
+		exampleSource = `Uploaded file: ${e.detail.fileName}`;
 	}
 
 	async function onAnalyze() {
@@ -47,6 +51,10 @@
 
 	<label for="text-input">{$t('input.textarea.label')}</label>
 	<textarea id="text-input" rows="6" placeholder={$t('input.textarea.placeholder')} bind:value={text}></textarea>
+
+	{#if exampleSource}
+		<p class="example-source" aria-live="polite"><strong>Source:</strong> {exampleSource}</p>
+	{/if}
 
 	<div class="action-row">
 		<button class="primary-btn" type="button" disabled={!$pyodideReady || $analysisState === 'loading'} on:click={onAnalyze}>

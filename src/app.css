@@ -156,6 +156,14 @@ main {
 	font-weight: 500;
 }
 
+/* ── Example Source Attribution ── */
+.example-source {
+	font-size: 0.85rem; color: var(--color-muted);
+	margin: -0.5rem 0 1rem 0; padding: 0.5rem 0.8rem;
+	border-left: 3px solid var(--color-focus); background: rgba(26,86,219,0.05);
+	border-radius: 0 4px 4px 0;
+}
+
 /* ── Input Divider ── */
 .input-divider {
 	display: flex; align-items: center; gap: 1rem; margin: 1rem 0;
