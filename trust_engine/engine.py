@@ -77,33 +77,135 @@ def _extract_text_features(text: str) -> Dict[str, Any]:
     words = text.split()
     sentences = re.split(r'[.!?]+', text)
     sentences = [s.strip() for s in sentences if s.strip()]
+    word_count = max(len(words), 1)
+    sentence_count = max(len(sentences), 1)
 
-    has_citations = bool(re.search(r'\[[\d]+\]|\(.*?\d{4}.*?\)', text))
-    has_urls = bool(re.search(r'https?://', text))
-    has_numbers = bool(re.search(r'\d+\.?\d*', text))
-    has_quotes = bool(re.search(r'["\u201c\u201d]', text))
-    has_hedging = bool(re.search(r'\b(might|maybe|perhaps|possibly|likely|unlikely|could|approximately|about|roughly)\b', text, re.I))
-    has_absolutes = bool(re.search(r'\b(always|never|definitely|certainly|absolutely|every|none|all)\b', text, re.I))
-    has_technical = bool(re.search(r'\b(algorithm|model|neural|network|parameter|dataset|training|inference|API|framework)\b', text, re.I))
+    # Count (not just detect) — these produce much more variation between texts
+    citation_count = len(re.findall(r'\[\d+\]|\([A-Z][a-z]+(?:\s+et\s+al\.)?,?\s*\d{4}\)', text))
+    url_count = len(re.findall(r'https?://\S+', text))
+    number_count = len(re.findall(r'\b\d+\.?\d*%?\b', text))
+    quote_count = len(re.findall(r'"[^"]{5,}"|\u201c[^\u201d]{5,}\u201d', text))
+    hedging_count = len(re.findall(r'\b(might|maybe|perhaps|possibly|likely|unlikely|could|approximately|about|roughly|suggests?|appears?|indicate[sd]?|estimate[sd]?|may|seems?)\b', text, re.I))
+    absolute_count = len(re.findall(r'\b(always|never|definitely|certainly|absolutely|every|none|all|undeniably|totally|completely|100%)\b', text, re.I))
+    technical_count = len(re.findall(r'\b(algorithm|model|neural|network|parameter|dataset|training|inference|API|framework|benchmark|accuracy|precision|recall|F1|baseline|hyperparameter)\b', text, re.I))
+    date_count = len(re.findall(r'\b(19|20)\d{2}\b', text))
+    proper_noun_count = len(re.findall(r'\b[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]+)*\b', text))
+
+    # Ratios (per 100 words) — these are the differentiators
+    per_100w = lambda n: (n / word_count) * 100
+    citation_density = per_100w(citation_count)
+    url_density = per_100w(url_count)
+    number_density = per_100w(number_count)
+    hedging_density = per_100w(hedging_count)
+    absolute_density = per_100w(absolute_count)
+    technical_density = per_100w(technical_count)
+
+    # Sentence complexity variance (std dev of sentence lengths) — style fingerprint
+    if sentences:
+        sent_lens = [len(s.split()) for s in sentences]
+        mean_sl = sum(sent_lens) / len(sent_lens)
+        variance = sum((x - mean_sl) ** 2 for x in sent_lens) / len(sent_lens)
+        sentence_variance = variance ** 0.5
+    else:
+        sentence_variance = 0.0
 
     unique_words = len(set(w.lower() for w in words))
-    lexical_diversity = unique_words / max(len(words), 1)
+    lexical_diversity = unique_words / word_count
 
     return {
         "char_count": len(text),
         "word_count": len(words),
         "sentence_count": len(sentences),
-        "avg_sentence_length": len(words) / max(len(sentences), 1),
+        "avg_sentence_length": word_count / sentence_count,
+        "sentence_variance": round(sentence_variance, 2),
         "lexical_diversity": round(lexical_diversity, 3),
-        "has_citations": has_citations,
-        "has_urls": has_urls,
-        "has_numbers": has_numbers,
-        "has_quotes": has_quotes,
-        "has_hedging": has_hedging,
-        "has_absolutes": has_absolutes,
-        "has_technical": has_technical,
         "unique_words": unique_words,
+        # Presence flags (back-compat with UI)
+        "has_citations": citation_count > 0,
+        "has_urls": url_count > 0,
+        "has_numbers": number_count > 0,
+        "has_quotes": quote_count > 0,
+        "has_hedging": hedging_count > 0,
+        "has_absolutes": absolute_count > 0,
+        "has_technical": technical_count > 0,
+        # Counts
+        "citation_count": citation_count,
+        "url_count": url_count,
+        "number_count": number_count,
+        "quote_count": quote_count,
+        "hedging_count": hedging_count,
+        "absolute_count": absolute_count,
+        "technical_count": technical_count,
+        "date_count": date_count,
+        "proper_noun_count": proper_noun_count,
+        # Densities (per 100 words)
+        "citation_density": round(citation_density, 3),
+        "url_density": round(url_density, 3),
+        "number_density": round(number_density, 3),
+        "hedging_density": round(hedging_density, 3),
+        "absolute_density": round(absolute_density, 3),
+        "technical_density": round(technical_density, 3),
     }
+
+
+def _clamp(v, lo=0.0, hi=1.0):
+    return max(lo, min(hi, v))
+
+
+def _score_tool(tool_key: str, f: Dict[str, Any]) -> float:
+    """
+    Content-sensitive scoring per dimension.
+    Each tool uses a unique weighted combination of text features so scores
+    genuinely differ between different inputs.
+    """
+    word_count = f["word_count"]
+    # Short texts get an automatic reliability penalty
+    length_factor = _clamp(word_count / 100.0, 0.3, 1.0)
+
+    # Normalized densities (log-scaled so extreme values don't dominate)
+    cit = _clamp(f["citation_density"] / 2.0)   # 2+ citations/100w = full credit
+    url = _clamp(f["url_density"] / 1.5)
+    num = _clamp(f["number_density"] / 5.0)
+    hed = _clamp(f["hedging_density"] / 3.0)
+    abs_ = _clamp(f["absolute_density"] / 2.0)
+    tech = _clamp(f["technical_density"] / 3.0)
+    lex = _clamp((f["lexical_diversity"] - 0.3) / 0.4)  # 0.3-0.7 range
+    var = _clamp(f["sentence_variance"] / 10.0)
+    dates = _clamp(f["date_count"] / 5.0)
+    proper = _clamp(f["proper_noun_count"] / 20.0)
+
+    if tool_key == "hallucination":
+        # Reward citations, hedging, dates; penalize absolutes
+        s = 0.30 * cit + 0.20 * hed + 0.15 * dates + 0.15 * num - 0.25 * abs_ + 0.20
+    elif tool_key == "grounding":
+        # Reward URLs, citations, quotes, proper nouns
+        s = 0.30 * url + 0.25 * cit + 0.15 * (f["quote_count"] > 0) + 0.15 * proper + 0.15
+    elif tool_key == "transparency":
+        # Reward numbers, hedging (limitations stated), technical depth
+        s = 0.25 * num + 0.20 * hed + 0.20 * tech + 0.15 * dates + 0.20 * length_factor
+    elif tool_key == "explainability":
+        # Reward hedging (reasoning signals), lexical variety, sentence variance
+        s = 0.30 * hed + 0.20 * lex + 0.20 * var + 0.15 * num + 0.15 * length_factor
+    elif tool_key == "right_to_explain":
+        # Reward specifics: numbers, dates, proper nouns
+        s = 0.30 * num + 0.20 * dates + 0.20 * proper + 0.15 * cit + 0.15 * length_factor
+    elif tool_key == "interpretability":
+        # Reward technical language + lexical structure
+        s = 0.35 * tech + 0.25 * lex + 0.20 * var + 0.20 * length_factor
+    elif tool_key == "provenance":
+        # Reward URLs, citations, dates (attribution)
+        s = 0.35 * url + 0.25 * cit + 0.20 * dates + 0.20 * length_factor
+    elif tool_key == "lineage":
+        # Reward technical + dates + proper nouns
+        s = 0.30 * tech + 0.25 * dates + 0.20 * proper + 0.25 * length_factor
+    elif tool_key == "audit":
+        # Reward balanced language (hedging > absolutes), citations, length
+        balance = _clamp(1.0 - abs_ + 0.5 * hed)
+        s = 0.30 * balance + 0.25 * cit + 0.20 * num + 0.25 * length_factor
+    else:
+        s = 0.5
+
+    return round(_clamp(s), 4)
 
 
 def _build_tool_input(text: str, features: Dict[str, Any], tool_key: str) -> Dict[str, Any]:
@@ -237,7 +339,9 @@ class TrustEngine:
                 report_dict = tool.report_dict()
                 info = tool.info()
 
-                score = result.score
+                # Override the tool's generic completeness/complexity score with
+                # a content-sensitive score that actually varies between inputs.
+                score = _score_tool(key, features)
                 status = result.status
                 summary = result.summary
                 errors = result.errors if hasattr(result, 'errors') else []
