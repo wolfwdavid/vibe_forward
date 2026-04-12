@@ -510,6 +510,9 @@ async function initPyodide() {
     status.textContent = 'Loading Python runtime (first visit may take a few seconds)...';
     pyodide = await loadPyodide();
 
+    status.textContent = 'Installing numpy...';
+    await pyodide.loadPackage('numpy');
+
     status.textContent = 'Loading analysis packages...';
     const resp = await fetch('python_packages.zip');
     const buf = await resp.arrayBuffer();
