@@ -1,0 +1,444 @@
+"""
+Dashboard exporter for AI Dashboard Builder.
+
+The :class:`DashboardExporter` serialises a fully rendered dashboard into
+multiple output formats: structured HTML (with inline CSS), plain text
+(ASCII rendering), JSON config (dashboard-as-code), and a summary
+report.  All charts and widgets are included in the chosen format.
+"""
+
+import uuid
+import time
+import json
+from typing import Optional, List, Dict, Any
+
+
+class DashboardExporter:
+    """Export dashboards to HTML, plain text, JSON, and summary report.
+
+    Works with the data structures produced by the orchestrator's
+    :meth:`render` method.
+
+    Example::
+
+        de = DashboardExporter()
+        html = de.to_html(dashboard_state)
+        text = de.to_text(dashboard_state)
+    """
+
+    FORMATS: List[str] = ["html", "text", "json", "report"]
+
+    def __init__(self) -> None:
+        self.id: str = uuid.uuid4().hex[:12]
+        self.created_at: float = time.time()
+        self._exports: List[Dict[str, Any]] = []
+
+    # ------------------------------------------------------------------
+    # HTML export
+    # ------------------------------------------------------------------
+
+    def to_html(
+        self,
+        state: Dict[str, Any],
+        title: Optional[str] = None,
+        inline_css: bool = True,
+    ) -> str:
+        """Export dashboard as structured HTML with inline CSS.
+
+        Args:
+            state: Dashboard state dict from orchestrator render().
+            title: Override for the HTML title tag.
+            inline_css: Embed a full stylesheet in <style> tags.
+
+        Returns:
+            Complete HTML document string.
+        """
+        dash_name = state.get("name", "Dashboard")
+        theme = state.get("theme", {})
+        bg = theme.get("background", "#ffffff")
+        text_color = theme.get("text", "#1a1a2e")
+        accent = theme.get("accent", "#3498db")
+
+        css = ""
+        if inline_css:
+            css = f"""<style>
+  :root {{
+    --bg: {bg};
+    --text: {text_color};
+    --accent: {accent};
+  }}
+  * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+  body {{
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }}
+  .dashboard-header {{
+    text-align: center;
+    padding: 16px 0 24px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 24px;
+  }}
+  .dashboard-header h1 {{ color: var(--accent); font-size: 28px; }}
+  .grid {{ display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }}
+  .card {{
+    background: {self._lighten(bg)};
+    border: 1px solid {accent}44;
+    border-radius: 8px;
+    padding: 16px;
+    overflow: hidden;
+  }}
+  .card h3 {{ color: var(--accent); margin-bottom: 8px; font-size: 14px; }}
+  pre {{
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: pre;
+    overflow-x: auto;
+  }}
+  .filters {{
+    background: {self._lighten(bg)};
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    border-left: 4px solid var(--accent);
+  }}
+  .stats {{ text-align: center; color: #888; font-size: 12px; padding: 16px 0; }}
+</style>"""
+
+        # Build cards for charts
+        chart_cards = ""
+        for chart in state.get("charts", []):
+            config = chart.get("config", {})
+            ctype = chart.get("type", "chart")
+            ascii_art = self._escape_html(chart.get("ascii", ""))
+            span = self._type_to_span(ctype)
+            chart_cards += f"""
+  <div class="card" style="grid-column: span {span};">
+    <h3>{config.get('title', ctype)}</h3>
+    <pre>{ascii_art}</pre>
+  </div>"""
+
+        # Build cards for widgets
+        widget_cards = ""
+        for widget in state.get("widgets", []):
+            config = widget.get("config", {})
+            wtype = widget.get("type", "widget")
+            ascii_art = self._escape_html(widget.get("ascii", ""))
+            span = self._widget_span(wtype)
+            widget_cards += f"""
+  <div class="card" style="grid-column: span {span};">
+    <h3>{config.get('label', config.get('title', wtype))}</h3>
+    <pre>{ascii_art}</pre>
+  </div>"""
+
+        # Filters section
+        filter_html = ""
+        filter_list = state.get("filters", [])
+        if filter_list:
+            items = "".join(
+                f"<span style='margin-right:16px;'><b>{f.get('label', f.get('name',''))}:</b> {f.get('value','')}</span>"
+                for f in filter_list
+            )
+            filter_html = f'<div class="filters">Filters: {items}</div>'
+
+        page_title = title or dash_name
+
+        html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{self._escape_html(page_title)}</title>
+  {css}
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>{self._escape_html(dash_name)}</h1>
+    <p>Generated by AI Dashboard Builder v{state.get('version', '1.0.0')}</p>
+  </div>
+
+  {filter_html}
+
+  <div class="grid">
+{widget_cards}
+{chart_cards}
+  </div>
+
+  <div class="stats">
+    Charts: {len(state.get('charts', []))} |
+    Widgets: {len(state.get('widgets', []))} |
+    Theme: {state.get('theme', {}).get('name', 'light')}
+  </div>
+</body>
+</html>"""
+
+        self._record_export("html", state)
+        return html
+
+    # ------------------------------------------------------------------
+    # Plain text export
+    # ------------------------------------------------------------------
+
+    def to_text(self, state: Dict[str, Any]) -> str:
+        """Export dashboard as plain text (ASCII rendering)."""
+        dash_name = state.get("name", "Dashboard")
+        width = 70
+        sep = "=" * width
+
+        parts: List[str] = [
+            sep,
+            dash_name.center(width),
+            f"AI Dashboard Builder v{state.get('version', '1.0.0')}".center(width),
+            sep,
+            "",
+        ]
+
+        # Filters
+        filter_list = state.get("filters", [])
+        if filter_list:
+            parts.append("ACTIVE FILTERS:")
+            for f in filter_list:
+                parts.append(f"  {f.get('label', f.get('name', ''))}: {f.get('value', '')}")
+            parts.append("")
+
+        # Widgets
+        widgets = state.get("widgets", [])
+        if widgets:
+            parts.append("-" * width)
+            parts.append("WIDGETS")
+            parts.append("-" * width)
+            for w in widgets:
+                parts.append(w.get("ascii", ""))
+                parts.append("")
+
+        # Charts
+        charts = state.get("charts", [])
+        if charts:
+            parts.append("-" * width)
+            parts.append("CHARTS")
+            parts.append("-" * width)
+            for c in charts:
+                parts.append(c.get("ascii", ""))
+                parts.append("")
+
+        # Layout
+        layout_ascii = state.get("layout_ascii", "")
+        if layout_ascii:
+            parts.append("-" * width)
+            parts.append("GRID LAYOUT")
+            parts.append("-" * width)
+            parts.append(layout_ascii)
+            parts.append("")
+
+        parts.append(sep)
+        parts.append(f"Charts: {len(charts)} | Widgets: {len(widgets)}")
+        parts.append(sep)
+
+        self._record_export("text", state)
+        return "\n".join(parts)
+
+    # ------------------------------------------------------------------
+    # JSON export
+    # ------------------------------------------------------------------
+
+    def to_json(self, state: Dict[str, Any], indent: int = 2) -> str:
+        """Export dashboard as JSON config (dashboard-as-code).
+
+        The JSON captures all configuration needed to reconstruct the
+        dashboard programmatically.
+        """
+        config: Dict[str, Any] = {
+            "dashboard": {
+                "name": state.get("name", "Dashboard"),
+                "version": state.get("version", "1.0.0"),
+                "created_at": state.get("created_at"),
+                "theme": state.get("theme", {}),
+            },
+            "data_sources": [
+                {"name": ds.get("name"), "row_count": ds.get("row_count"),
+                 "fields": ds.get("fields", [])}
+                for ds in state.get("data_sources", [])
+            ],
+            "charts": [
+                {"id": c.get("id"), "type": c.get("type"), "config": c.get("config")}
+                for c in state.get("charts", [])
+            ],
+            "widgets": [
+                {"id": w.get("id"), "type": w.get("type"), "config": w.get("config")}
+                for w in state.get("widgets", [])
+            ],
+            "filters": state.get("filters", []),
+            "layout": state.get("layout", {}),
+        }
+
+        self._record_export("json", state)
+        return json.dumps(config, indent=indent, default=str)
+
+    # ------------------------------------------------------------------
+    # Summary report
+    # ------------------------------------------------------------------
+
+    def to_report(self, state: Dict[str, Any]) -> str:
+        """Generate a summary report of the dashboard configuration."""
+        dash_name = state.get("name", "Dashboard")
+        width = 60
+        sep = "=" * width
+
+        parts: List[str] = [
+            sep,
+            "DASHBOARD REPORT".center(width),
+            sep,
+            "",
+            f"  Name:      {dash_name}",
+            f"  Version:   {state.get('version', '1.0.0')}",
+            f"  Theme:     {state.get('theme', {}).get('name', 'light')}",
+            "",
+        ]
+
+        # Data sources
+        sources = state.get("data_sources", [])
+        parts.append(f"  DATA SOURCES ({len(sources)}):")
+        for ds in sources:
+            parts.append(
+                f"    - {ds.get('name', '?')}: {ds.get('row_count', 0)} rows, "
+                f"fields={ds.get('fields', [])}"
+            )
+        parts.append("")
+
+        # Charts
+        charts = state.get("charts", [])
+        parts.append(f"  CHARTS ({len(charts)}):")
+        for c in charts:
+            cfg = c.get("config", {})
+            parts.append(f"    - [{c.get('type', '?')}] {cfg.get('title', '?')}")
+        parts.append("")
+
+        # Widgets
+        widgets = state.get("widgets", [])
+        parts.append(f"  WIDGETS ({len(widgets)}):")
+        for w in widgets:
+            cfg = w.get("config", {})
+            label = cfg.get("label", cfg.get("title", w.get("type", "?")))
+            parts.append(f"    - [{w.get('type', '?')}] {label}")
+        parts.append("")
+
+        # Filters
+        filters = state.get("filters", [])
+        parts.append(f"  FILTERS ({len(filters)}):")
+        for f in filters:
+            parts.append(
+                f"    - {f.get('label', f.get('name', '?'))}: "
+                f"type={f.get('type', '?')}, value={f.get('value', '')}"
+            )
+        parts.append("")
+
+        # Layout
+        layout = state.get("layout", {})
+        parts.append(f"  LAYOUT:")
+        parts.append(f"    Columns: {layout.get('columns', 12)}")
+        parts.append(f"    Items:   {len(layout.get('placements', []))}")
+        parts.append("")
+
+        parts.append(sep)
+        self._record_export("report", state)
+        return "\n".join(parts)
+
+    # ------------------------------------------------------------------
+    # Bulk export
+    # ------------------------------------------------------------------
+
+    def export_all(
+        self, state: Dict[str, Any]
+    ) -> Dict[str, str]:
+        """Export dashboard to all supported formats.
+
+        Returns:
+            Dict mapping format name to output string.
+        """
+        return {
+            "html": self.to_html(state),
+            "text": self.to_text(state),
+            "json": self.to_json(state),
+            "report": self.to_report(state),
+        }
+
+    # ------------------------------------------------------------------
+    # Stats
+    # ------------------------------------------------------------------
+
+    def get_stats(self) -> Dict[str, Any]:
+        """Return summary statistics about exports."""
+        format_counts: Dict[str, int] = {}
+        for e in self._exports:
+            fmt = e["format"]
+            format_counts[fmt] = format_counts.get(fmt, 0) + 1
+        return {
+            "id": self.id,
+            "total_exports": len(self._exports),
+            "by_format": format_counts,
+        }
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _record_export(self, fmt: str, state: Dict[str, Any]) -> None:
+        self._exports.append({
+            "format": fmt,
+            "dashboard": state.get("name", "unknown"),
+            "timestamp": time.time(),
+        })
+
+    @staticmethod
+    def _escape_html(text: str) -> str:
+        return (
+            text.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+        )
+
+    @staticmethod
+    def _lighten(hex_color: str) -> str:
+        """Produce a slightly lighter version of a hex colour."""
+        c = hex_color.lstrip("#")
+        if len(c) != 6:
+            return "#f0f0f0"
+        r, g, b = int(c[:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+        r = min(255, r + 20)
+        g = min(255, g + 20)
+        b = min(255, b + 20)
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    @staticmethod
+    def _type_to_span(chart_type: str) -> int:
+        """Return default grid span for a chart type."""
+        spans = {
+            "bar_horizontal": 6,
+            "bar_vertical": 6,
+            "line": 8,
+            "pie": 4,
+            "scatter": 6,
+            "stacked_bar": 6,
+            "heatmap": 8,
+            "area": 6,
+            "histogram": 6,
+        }
+        return spans.get(chart_type, 6)
+
+    @staticmethod
+    def _widget_span(widget_type: str) -> int:
+        """Return default grid span for a widget type."""
+        spans = {
+            "kpi_card": 3,
+            "gauge": 4,
+            "data_table": 6,
+            "sparkline": 4,
+            "stat_card": 3,
+            "alert": 4,
+            "text": 6,
+            "counter": 3,
+        }
+        return spans.get(widget_type, 4)
