@@ -14,6 +14,7 @@
 	import TextMetadata from '$lib/components/TextMetadata.svelte';
 	import ExportButtons from '$lib/components/ExportButtons.svelte';
 	import { reportData } from '$lib/stores/analysis.js';
+	import { t } from '$lib/stores/locale.js';
 
 	let sidebarCollapsed = false;
 </script>
@@ -23,7 +24,7 @@
 <SidebarToggle bind:collapsed={sidebarCollapsed} />
 <Sidebar collapsed={sidebarCollapsed} />
 
-<main id="main-content" role="main" aria-label="AI Trust Dashboard">
+<main id="main-content" aria-label={$t('page.main.aria')}>
 	<HeroSection />
 	<InputSection />
 	<ProgressBar />
@@ -35,7 +36,7 @@
 		<hr />
 		<CategoryTabs report={$reportData} />
 		<hr />
-		<h2>All Tool Scores</h2>
+		<h2>{$t('charts.bar.title')}</h2>
 		<BarChart toolResults={$reportData.tool_results} />
 		<RecommendationsList recommendations={$reportData.recommendations} />
 		<TextMetadata metadata={$reportData.text_metadata} />

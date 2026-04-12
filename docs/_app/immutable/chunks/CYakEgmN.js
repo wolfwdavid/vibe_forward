@@ -1,4 +1,4 @@
-import{Y as e,et as t}from"./-GS_8lrF.js";import"./2HAO9tYs.js";t();var n=e(!1),r=e(null),i=e(`Initializing...`),a=null;async function o(e=``){try{i.set(`Loading Python runtime (first visit may take a few seconds)...`),a=await window.loadPyodide(),i.set(`Loading analysis packages...`);let t=await(await fetch(`${e}/python_packages.zip`)).arrayBuffer();a.unpackArchive(t,`zip`,{extractDir:`/packages`}),a.runPython(`import sys; sys.path.insert(0, '/packages')`),i.set(`Verifying engine...`),a.runPython(`from trust_engine import TrustEngine`),a.runPython(`
+import{Z as e,nt as t}from"./ClSAPf6j.js";import"./C8gXDUDg.js";t();var n=e(!1),r=e(null),i=e(`Initializing...`),a=null;async function o(e=``){try{i.set(`Loading Python runtime (first visit may take a few seconds)...`),a=await window.loadPyodide(),i.set(`Loading analysis packages...`);let t=await(await fetch(`${e}/python_packages.zip`)).arrayBuffer();a.unpackArchive(t,`zip`,{extractDir:`/packages`}),a.runPython(`import sys; sys.path.insert(0, '/packages')`),i.set(`Verifying engine...`),a.runPython(`from trust_engine import TrustEngine`),a.runPython(`
 import json
 
 def _serialize_report(report):

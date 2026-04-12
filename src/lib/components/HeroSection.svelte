@@ -1,4 +1,8 @@
+<script>
+	import { t } from '$lib/stores/locale.js';
+</script>
+
 <div class="trust-hero">
-	<h1>AI Trust Dashboard</h1>
-	<p>Paste AI-generated text below and get an instant multi-dimensional trust analysis</p>
+	<h1>{$t('hero.title')}</h1>
+	<p>{$t('hero.subtitle')}</p>
 </div>
