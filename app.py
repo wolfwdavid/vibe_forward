@@ -75,6 +75,15 @@ with st.sidebar:
             enabled_tools.append(key)
 
     st.markdown("---")
+    st.markdown("### Theme")
+    st.selectbox(
+        "Color mode",
+        ["System default", "Light", "Dark"],
+        key="theme_select",
+        help="Streamlit uses your system theme by default. Override it in Settings (top-right menu).",
+    )
+
+    st.markdown("---")
     st.markdown("### About")
     st.markdown(
         "Built for **vibeFORWARD** hackathon\n\n"

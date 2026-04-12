@@ -6,11 +6,42 @@
 const TOOL_REGISTRY = {"hallucination": {"label": "Hallucination Detection", "short": "Hallucination", "category": "verification", "icon": "🔍", "description": "Checks for factual claims not grounded in evidence", "weight": 0.2}, "grounding": {"label": "Source Grounding", "short": "Grounding", "category": "verification", "icon": "🔗", "description": "Verifies outputs are anchored to known sources", "weight": 0.15}, "transparency": {"label": "Transparency Report", "short": "Transparency", "category": "transparency", "icon": "📋", "description": "Documents model behavior, capabilities, and limitations", "weight": 0.12}, "explainability": {"label": "Explainability Documentation", "short": "Explainability", "category": "transparency", "icon": "📖", "description": "Generates human-readable explanations of model decisions", "weight": 0.1}, "right_to_explain": {"label": "Right to Explanation", "short": "Right to Explain", "category": "transparency", "icon": "⚖️", "description": "Individual-level explanations for decisions affecting users", "weight": 0.08}, "interpretability": {"label": "Interpretability Analysis", "short": "Interpretability", "category": "interpretability", "icon": "🧠", "description": "Analyzes internal model reasoning and decision circuits", "weight": 0.15}, "provenance": {"label": "Content Provenance", "short": "Provenance", "category": "provenance", "icon": "🏷️", "description": "Tracks origin and authenticity of AI-generated content", "weight": 0.07}, "lineage": {"label": "Model Lineage", "short": "Lineage", "category": "provenance", "icon": "🌳", "description": "Traces model history from training data to deployment", "weight": 0.05}, "audit": {"label": "Model Audit", "short": "Audit", "category": "audit", "icon": "🛡️", "description": "Pre-deployment safety, fairness, and compliance checks", "weight": 0.08}};
 const CATEGORIES = {"verification": {"label": "Verification", "description": "Is this output factually reliable?", "icon": "🔍", "tools": ["hallucination", "grounding"]}, "transparency": {"label": "Transparency", "description": "Can the user understand why the AI said this?", "icon": "📋", "tools": ["transparency", "explainability", "right_to_explain"]}, "interpretability": {"label": "Interpretability", "description": "Can we see inside the model's reasoning?", "icon": "🧠", "tools": ["interpretability"]}, "provenance": {"label": "Provenance & Lineage", "description": "Where did this content and model come from?", "icon": "🏷️", "tools": ["provenance", "lineage"]}, "audit": {"label": "Audit & Compliance", "description": "Does this meet safety and fairness standards?", "icon": "🛡️", "tools": ["audit"]}};
 const EXAMPLES = {"Well-sourced technical claim": "According to Smith et al. (2024), the GPT-4 model achieved 86.4% accuracy on the MMLU benchmark, representing a 15.2% improvement over GPT-3.5. The evaluation was conducted on 14,042 multiple-choice questions across 57 subjects. However, the authors note that performance varies significantly across domains — scoring 95% on elementary mathematics but only 65% on advanced physics. The model was trained on approximately 13 trillion tokens from publicly available sources. For full methodology, see https://arxiv.org/abs/2303.08774", "Vague unsourced claim": "AI is always right and never makes mistakes. Everyone knows this is true. All scientists agree that AI will solve every problem in the world.", "Hedged analysis with data": "Based on our analysis of 2,500 customer support interactions, the AI assistant correctly resolved approximately 73% of inquiries without human escalation. It should be noted that performance may vary based on query complexity and domain. The model occasionally generates plausible-sounding but incorrect information, particularly in specialized medical or legal contexts. We recommend human review for high-stakes decisions. The training data includes interactions from January 2022 through December 2023.", "Short ambiguous statement": "The new model is better than the old one."};
-const SEV = {good:'#0d7a3e',ok:'#8a6d00',warning:'#b35900',critical:'#b91c1c'};
-const TXT = '#1a1a2e', MUT = '#4a4a5a';
+const SEV_LIGHT = {good:'#0d7a3e',ok:'#8a6d00',warning:'#b35900',critical:'#b91c1c'};
+const SEV_DARK  = {good:'#4ade80',ok:'#fbbf24',warning:'#fb923c',critical:'#f87171'};
+const TXT_LIGHT = '#1a1a2e', MUT_LIGHT = '#4a4a5a';
+const TXT_DARK  = '#e2e2e8', MUT_DARK  = '#a1a1b5';
 
-function sevColor(s) { return s>=0.7?SEV.good:s>=0.5?SEV.ok:s>=0.35?SEV.warning:SEV.critical; }
+function isDark() { return document.body.classList.contains('dark'); }
+function SEV() { return isDark() ? SEV_DARK : SEV_LIGHT; }
+function TXT() { return isDark() ? TXT_DARK : TXT_LIGHT; }
+function MUT() { return isDark() ? MUT_DARK : MUT_LIGHT; }
+function sevColor(s) { const c=SEV(); return s>=0.7?c.good:s>=0.5?c.ok:s>=0.35?c.warning:c.critical; }
 function sevClass(s) { return s>=0.7?'score-good':s>=0.5?'score-ok':s>=0.35?'score-warning':'score-critical'; }
+
+// ── Theme Toggle ──
+function applyTheme(theme) {
+  document.body.classList.toggle('dark', theme === 'dark');
+  document.getElementById('theme-icon').innerHTML = theme === 'dark' ? '&#9728;' : '&#9790;';
+  document.getElementById('theme-label').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  localStorage.setItem('theme', theme);
+  // Re-render charts if results are showing
+  if (lastReport) {
+    renderGauge('gauge-chart', lastReport.composite_score, lastReport.trust_label);
+    renderRadar('radar-chart', lastReport.tool_results);
+    renderBars('bar-chart', lastReport.tool_results);
+  }
+}
+
+// Init theme: localStorage > system preference > light
+(function() {
+  const saved = localStorage.getItem('theme');
+  if (saved) { applyTheme(saved); }
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) { applyTheme('dark'); }
+})();
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  applyTheme(isDark() ? 'light' : 'dark');
+});
 
 // ── B. Pyodide Bootstrap ──
 let pyodide = null;
@@ -91,9 +122,9 @@ function renderGauge(id, score, label) {
     type:'indicator', mode:'gauge+number',
     value: score*100,
     number:{suffix:'%',font:{size:48,color:c}},
-    title:{text:label+': '+Math.round(score*100)+'%',font:{size:18,color:TXT}},
+    title:{text:label+': '+Math.round(score*100)+'%',font:{size:18,color:TXT()}},
     gauge:{
-      axis:{range:[0,100],tickwidth:2,tickcolor:MUT,tickfont:{size:12,color:MUT}},
+      axis:{range:[0,100],tickwidth:2,tickcolor:MUT(),tickfont:{size:12,color:MUT()}},
       bar:{color:c,thickness:0.75}, bgcolor:'rgba(0,0,0,0)', borderwidth:0,
       steps:[
         {range:[0,35],color:'rgba(185,28,28,0.12)'},{range:[35,55],color:'rgba(179,89,0,0.10)'},
@@ -116,8 +147,8 @@ function renderRadar(id, toolResults) {
     fillcolor:'rgba(26,86,219,0.15)', line:{color:'#1a56db',width:2.5},
     marker:{size:7,color:'#1a56db'}, hovertext:hover, hoverinfo:'text'
   }], {
-    polar:{radialaxis:{visible:true,range:[0,100],tickfont:{size:11,color:MUT},gridcolor:'rgba(100,100,100,0.15)'},
-           angularaxis:{tickfont:{size:11,color:TXT}}},
+    polar:{radialaxis:{visible:true,range:[0,100],tickfont:{size:11,color:MUT()},gridcolor:'rgba(100,100,100,0.15)'},
+           angularaxis:{tickfont:{size:11,color:TXT()}}},
     height:350,margin:{l:60,r:60,t:40,b:40},showlegend:false,
     paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)'
   }, {responsive:true});
@@ -135,10 +166,10 @@ function renderBars(id, toolResults) {
     type:'bar', x:scores, y:labels, orientation:'h',
     marker:{color:colors,line:{color:colors,width:1.5}},
     text:scores.map(s=>Math.round(s)+'%'), textposition:'outside',
-    textfont:{size:13,color:TXT}, hovertext:hover, hoverinfo:'text'
+    textfont:{size:13,color:TXT()}, hovertext:hover, hoverinfo:'text'
   }], {
-    xaxis:{range:[0,110],title:{text:'Score (%)',font:{size:13,color:TXT}},showgrid:true,gridcolor:'rgba(100,100,100,0.15)',tickfont:{size:11,color:MUT}},
-    yaxis:{automargin:true,tickfont:{size:12,color:TXT}},
+    xaxis:{range:[0,110],title:{text:'Score (%)',font:{size:13,color:TXT()}},showgrid:true,gridcolor:'rgba(100,100,100,0.15)',tickfont:{size:11,color:MUT()}},
+    yaxis:{automargin:true,tickfont:{size:12,color:TXT()}},
     height:Math.max(300,labels.length*45),margin:{l:10,r:40,t:10,b:40},
     paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)'
   }, {responsive:true});
@@ -150,9 +181,9 @@ function renderMiniGauge(id, score, label) {
     type:'indicator', mode:'gauge+number',
     value:score*100,
     number:{suffix:'%',font:{size:28,color:c}},
-    title:{text:label+': '+Math.round(score*100)+'%',font:{size:14,color:TXT}},
+    title:{text:label+': '+Math.round(score*100)+'%',font:{size:14,color:TXT()}},
     gauge:{
-      axis:{range:[0,100],tickwidth:1,tickfont:{size:10,color:MUT}},
+      axis:{range:[0,100],tickwidth:1,tickfont:{size:10,color:MUT()}},
       bar:{color:c,thickness:0.8},bgcolor:'rgba(0,0,0,0)',borderwidth:0,
       steps:[
         {range:[0,35],color:'rgba(185,28,28,0.08)'},{range:[35,55],color:'rgba(179,89,0,0.08)'},

@@ -278,33 +278,46 @@ details[open] summary {{ margin-bottom: 0.5rem; }}
     .meta-grid {{ grid-template-columns: repeat(2, 1fr); }}
 }}
 
-/* Dark mode */
-@media (prefers-color-scheme: dark) {{
-    body {{ background: #0e1117; color: {text_dark}; }}
-    #sidebar {{ background: #161b22; border-color: #30363d; }}
-    #sidebar p {{ color: {muted_dark}; }}
-    .trust-hero h1 {{ color: {text_dark}; }}
-    .trust-hero p {{ color: {muted_dark}; }}
-    .metric-card {{ background: #161b22; border-color: #30363d; }}
-    .metric-value {{ color: {text_dark}; }}
-    .metric-label {{ color: {muted_dark}; }}
-    .tool-card {{ border-color: #30363d; }}
-    .tool-card h4, .tool-card .score-value {{ color: {text_dark}; }}
-    .tool-card p {{ color: {muted_dark}; }}
-    .rec-card {{ color: {text_dark}; border-left-color: {warning_dark}; }}
-    .tab-btn {{ color: {muted_dark}; }}
-    .tab-btn[aria-selected="true"] {{ color: {text_dark}; }}
-    .tab-list {{ border-color: #30363d; }}
-    .input-section select, .input-section textarea {{ background: #161b22; color: {text_dark}; border-color: #30363d; }}
-    #loading-overlay {{ background: rgba(14,17,23,0.97); }}
-    .score-good {{ color: {good_dark}; }}
-    .score-ok {{ color: {ok_dark}; }}
-    .score-warning {{ color: {warning_dark}; }}
-    .score-critical {{ color: {critical_dark}; }}
-    details summary {{ color: {text_dark}; }}
-    .caption {{ color: {muted_dark}; }}
-    .export-btn {{ background: #161b22; border-color: #30363d; color: {text_dark}; }}
+/* Theme toggle button */
+.theme-toggle {{
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;
+    cursor: pointer; background: none; border: 2px solid #ccc;
+    border-radius: 6px; font-size: 0.9rem; width: 100%; justify-content: center;
+    color: {text}; font-weight: 500;
 }}
+.theme-toggle:hover {{ border-color: {focus}; }}
+.theme-toggle-icon {{ font-size: 1.1rem; }}
+
+/* Dark mode — class-based (toggled via JS) */
+body.dark {{ background: #0e1117; color: {text_dark}; }}
+body.dark #sidebar {{ background: #161b22; border-color: #30363d; }}
+body.dark #sidebar p, body.dark #sidebar .caption {{ color: {muted_dark}; }}
+body.dark .trust-hero h1 {{ color: {text_dark}; }}
+body.dark .trust-hero p {{ color: {muted_dark}; }}
+body.dark .metric-card {{ background: #161b22; border-color: #30363d; }}
+body.dark .metric-value {{ color: {text_dark}; }}
+body.dark .metric-label {{ color: {muted_dark}; }}
+body.dark .tool-card {{ border-color: #30363d; }}
+body.dark .tool-card h4, body.dark .tool-card .score-value {{ color: {text_dark}; }}
+body.dark .tool-card p {{ color: {muted_dark}; }}
+body.dark .rec-card {{ color: {text_dark}; border-left-color: {warning_dark}; }}
+body.dark .tab-btn {{ color: {muted_dark}; }}
+body.dark .tab-btn[aria-selected="true"] {{ color: {text_dark}; }}
+body.dark .tab-list {{ border-color: #30363d; }}
+body.dark .input-section select, body.dark .input-section textarea {{ background: #161b22; color: {text_dark}; border-color: #30363d; }}
+body.dark .input-section label {{ color: {text_dark}; }}
+body.dark #loading-overlay {{ background: rgba(14,17,23,0.97); }}
+body.dark .score-good {{ color: {good_dark}; }}
+body.dark .score-ok {{ color: {ok_dark}; }}
+body.dark .score-warning {{ color: {warning_dark}; }}
+body.dark .score-critical {{ color: {critical_dark}; }}
+body.dark details summary {{ color: {text_dark}; }}
+body.dark .caption {{ color: {muted_dark}; }}
+body.dark .export-btn {{ background: #161b22; border-color: #30363d; color: {text_dark}; }}
+body.dark .warning-msg {{ background: rgba(138,109,0,0.2); color: {text_dark}; }}
+body.dark .theme-toggle {{ color: {text_dark}; border-color: #30363d; }}
+body.dark .progress-bar {{ background: #30363d; }}
+body.dark hr {{ border-color: #30363d; }}
 """.format(**COLORS)
 
 
@@ -359,6 +372,12 @@ def generate_html():
       <legend class="sr-only">Select analysis tools</legend>
 {tool_checkboxes}
     </fieldset>
+    <hr>
+    <h3>Theme</h3>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch between light and dark mode">
+      <span class="theme-toggle-icon" id="theme-icon" aria-hidden="true">&#9790;</span>
+      <span id="theme-label">Dark mode</span>
+    </button>
     <hr>
     <section aria-label="About">
       <h3>About</h3>
@@ -445,11 +464,42 @@ def generate_js():
 const TOOL_REGISTRY = """ + json.dumps(TOOL_REGISTRY, ensure_ascii=False) + """;
 const CATEGORIES = """ + json.dumps(CATEGORIES, ensure_ascii=False) + """;
 const EXAMPLES = """ + json.dumps(EXAMPLES, ensure_ascii=False) + """;
-const SEV = {good:'#0d7a3e',ok:'#8a6d00',warning:'#b35900',critical:'#b91c1c'};
-const TXT = '#1a1a2e', MUT = '#4a4a5a';
+const SEV_LIGHT = {good:'#0d7a3e',ok:'#8a6d00',warning:'#b35900',critical:'#b91c1c'};
+const SEV_DARK  = {good:'#4ade80',ok:'#fbbf24',warning:'#fb923c',critical:'#f87171'};
+const TXT_LIGHT = '#1a1a2e', MUT_LIGHT = '#4a4a5a';
+const TXT_DARK  = '#e2e2e8', MUT_DARK  = '#a1a1b5';
 
-function sevColor(s) { return s>=0.7?SEV.good:s>=0.5?SEV.ok:s>=0.35?SEV.warning:SEV.critical; }
+function isDark() { return document.body.classList.contains('dark'); }
+function SEV() { return isDark() ? SEV_DARK : SEV_LIGHT; }
+function TXT() { return isDark() ? TXT_DARK : TXT_LIGHT; }
+function MUT() { return isDark() ? MUT_DARK : MUT_LIGHT; }
+function sevColor(s) { const c=SEV(); return s>=0.7?c.good:s>=0.5?c.ok:s>=0.35?c.warning:c.critical; }
 function sevClass(s) { return s>=0.7?'score-good':s>=0.5?'score-ok':s>=0.35?'score-warning':'score-critical'; }
+
+// ── Theme Toggle ──
+function applyTheme(theme) {
+  document.body.classList.toggle('dark', theme === 'dark');
+  document.getElementById('theme-icon').innerHTML = theme === 'dark' ? '&#9728;' : '&#9790;';
+  document.getElementById('theme-label').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  localStorage.setItem('theme', theme);
+  // Re-render charts if results are showing
+  if (lastReport) {
+    renderGauge('gauge-chart', lastReport.composite_score, lastReport.trust_label);
+    renderRadar('radar-chart', lastReport.tool_results);
+    renderBars('bar-chart', lastReport.tool_results);
+  }
+}
+
+// Init theme: localStorage > system preference > light
+(function() {
+  const saved = localStorage.getItem('theme');
+  if (saved) { applyTheme(saved); }
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) { applyTheme('dark'); }
+})();
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  applyTheme(isDark() ? 'light' : 'dark');
+});
 
 // ── B. Pyodide Bootstrap ──
 let pyodide = null;
@@ -530,9 +580,9 @@ function renderGauge(id, score, label) {
     type:'indicator', mode:'gauge+number',
     value: score*100,
     number:{suffix:'%',font:{size:48,color:c}},
-    title:{text:label+': '+Math.round(score*100)+'%',font:{size:18,color:TXT}},
+    title:{text:label+': '+Math.round(score*100)+'%',font:{size:18,color:TXT()}},
     gauge:{
-      axis:{range:[0,100],tickwidth:2,tickcolor:MUT,tickfont:{size:12,color:MUT}},
+      axis:{range:[0,100],tickwidth:2,tickcolor:MUT(),tickfont:{size:12,color:MUT()}},
       bar:{color:c,thickness:0.75}, bgcolor:'rgba(0,0,0,0)', borderwidth:0,
       steps:[
         {range:[0,35],color:'rgba(185,28,28,0.12)'},{range:[35,55],color:'rgba(179,89,0,0.10)'},
@@ -555,8 +605,8 @@ function renderRadar(id, toolResults) {
     fillcolor:'rgba(26,86,219,0.15)', line:{color:'#1a56db',width:2.5},
     marker:{size:7,color:'#1a56db'}, hovertext:hover, hoverinfo:'text'
   }], {
-    polar:{radialaxis:{visible:true,range:[0,100],tickfont:{size:11,color:MUT},gridcolor:'rgba(100,100,100,0.15)'},
-           angularaxis:{tickfont:{size:11,color:TXT}}},
+    polar:{radialaxis:{visible:true,range:[0,100],tickfont:{size:11,color:MUT()},gridcolor:'rgba(100,100,100,0.15)'},
+           angularaxis:{tickfont:{size:11,color:TXT()}}},
     height:350,margin:{l:60,r:60,t:40,b:40},showlegend:false,
     paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)'
   }, {responsive:true});
@@ -574,10 +624,10 @@ function renderBars(id, toolResults) {
     type:'bar', x:scores, y:labels, orientation:'h',
     marker:{color:colors,line:{color:colors,width:1.5}},
     text:scores.map(s=>Math.round(s)+'%'), textposition:'outside',
-    textfont:{size:13,color:TXT}, hovertext:hover, hoverinfo:'text'
+    textfont:{size:13,color:TXT()}, hovertext:hover, hoverinfo:'text'
   }], {
-    xaxis:{range:[0,110],title:{text:'Score (%)',font:{size:13,color:TXT}},showgrid:true,gridcolor:'rgba(100,100,100,0.15)',tickfont:{size:11,color:MUT}},
-    yaxis:{automargin:true,tickfont:{size:12,color:TXT}},
+    xaxis:{range:[0,110],title:{text:'Score (%)',font:{size:13,color:TXT()}},showgrid:true,gridcolor:'rgba(100,100,100,0.15)',tickfont:{size:11,color:MUT()}},
+    yaxis:{automargin:true,tickfont:{size:12,color:TXT()}},
     height:Math.max(300,labels.length*45),margin:{l:10,r:40,t:10,b:40},
     paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)'
   }, {responsive:true});
@@ -589,9 +639,9 @@ function renderMiniGauge(id, score, label) {
     type:'indicator', mode:'gauge+number',
     value:score*100,
     number:{suffix:'%',font:{size:28,color:c}},
-    title:{text:label+': '+Math.round(score*100)+'%',font:{size:14,color:TXT}},
+    title:{text:label+': '+Math.round(score*100)+'%',font:{size:14,color:TXT()}},
     gauge:{
-      axis:{range:[0,100],tickwidth:1,tickfont:{size:10,color:MUT}},
+      axis:{range:[0,100],tickwidth:1,tickfont:{size:10,color:MUT()}},
       bar:{color:c,thickness:0.8},bgcolor:'rgba(0,0,0,0)',borderwidth:0,
       steps:[
         {range:[0,35],color:'rgba(185,28,28,0.08)'},{range:[35,55],color:'rgba(179,89,0,0.08)'},
@@ -853,10 +903,8 @@ def main():
     print(f"Building static site to {out_dir}/")
     print()
 
-    # Clean output
-    if os.path.exists(out_dir):
-        shutil.rmtree(out_dir)
-    os.makedirs(out_dir)
+    # Create output dir (overwrite files in-place if dir locked)
+    os.makedirs(out_dir, exist_ok=True)
 
     # 1. Bundle Python packages
     print("[1/4] Bundling Python packages...")
