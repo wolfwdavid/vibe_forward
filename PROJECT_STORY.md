@@ -20,7 +20,7 @@ There's no easy way to answer that. Existing tools focus on building AI — not 
 | Model Lineage | Traces training-to-deployment history |
 | Model Audit | Evaluates safety and compliance readiness |
 
-Each dimension produces a **0–100% score** with a plain-English verdict (e.g., *"Minimal hallucination risk"* or *"Poorly grounded"*). Scores are weighted into a **composite trust score** using:
+Each dimension produces a **0-100% score** with a plain-English verdict (e.g., *"Minimal hallucination risk"* or *"Poorly grounded"*). Scores are weighted into a **composite trust score** using:
 
 $$\text{Trust Score} = \frac{\sum_{i=1}^{9} w_i \cdot s_i}{\sum_{i=1}^{9} w_i}$$
 
@@ -78,7 +78,7 @@ User Input (text or file upload)
 
 ## Challenges we ran into
 
-**Running Python in the browser.** Pyodide loads a ~10MB WebAssembly runtime. We had to carefully manage the loading sequence, bundle Python packages as a zip file for Pyodide's virtual filesystem, and serialize results across the Python–JavaScript boundary via JSON to avoid proxy memory leaks.
+**Running Python in the browser.** Pyodide loads a ~10MB WebAssembly runtime. We had to carefully manage the loading sequence, bundle Python packages as a zip file for Pyodide's virtual filesystem, and serialize results across the Python-JavaScript boundary via JSON to avoid proxy memory leaks.
 
 **PDF text extraction.** Our first attempt used raw regex parsing of PDF byte streams — it failed on compressed PDFs (FlateDecode) and extracted JPEG binary data as gibberish from scanned documents. Our second attempt used Python's `zlib` for decompression but still couldn't handle complex font encodings. We finally solved it by installing `pypdf` via Pyodide's `micropip` at runtime, which properly handles all PDF types.
 
@@ -99,7 +99,7 @@ User Input (text or file upload)
 
 ## What we learned
 
-- **Pyodide is remarkably capable** for running pure Python in the browser, but the initial load time (~5–10s) is a real UX challenge. Aggressive CDN caching helps on repeat visits, and showing a loading overlay with status messages keeps users informed.
+- **Pyodide is remarkably capable** for running pure Python in the browser, but the initial load time (~5-10s) is a real UX challenge. Aggressive CDN caching helps on repeat visits, and showing a loading overlay with status messages keeps users informed.
 - **Accessibility is not a checkbox** — AAA compliance forces you to think about color, motion, keyboard flow, screen readers, and RTL layouts as first-class design constraints, not afterthoughts. It made the product better for everyone.
 - **PDF parsing is hard** — there's a reason dedicated libraries exist. Raw byte parsing breaks on compressed streams, font encodings, CIDFonts, and image-only scans. Using `pypdf` via Pyodide was the elegant solution.
 - **SvelteKit's `adapter-static`** makes GitHub Pages deployment trivial, but subpath repos require explicit `paths.base` configuration and `.nojekyll` to serve `_app/` directories.
