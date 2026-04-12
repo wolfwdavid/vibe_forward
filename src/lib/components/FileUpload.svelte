@@ -43,47 +43,80 @@
 	}
 
 	async function extractPdfText(file) {
+		// Step 1: Try pypdf (fast, works for text-based PDFs)
 		const pyodide = getPyodide();
-		if (!pyodide) {
-			status = 'PDF extraction requires the Python engine to be loaded. Please wait...';
-			return '';
-		}
-
-		try {
-			// Install pypdf if not already available
+		if (pyodide) {
 			try {
-				pyodide.runPython("import pypdf");
-			} catch {
-				status = 'Installing PDF reader (one-time)...';
-				await pyodide.loadPackage('micropip');
-				const micropip = pyodide.pyimport('micropip');
-				await micropip.install('pypdf');
-			}
+				try {
+					pyodide.runPython("import pypdf");
+				} catch {
+					status = 'Installing PDF reader (one-time)...';
+					await pyodide.loadPackage('micropip');
+					const micropip = pyodide.pyimport('micropip');
+					await micropip.install('pypdf');
+				}
 
-			const bytes = new Uint8Array(await file.arrayBuffer());
-			pyodide.globals.set('_pdf_bytes', pyodide.toPy(bytes));
-			const text = pyodide.runPython(`
-import io
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				pyodide.globals.set('_pdf_bytes', pyodide.toPy(bytes));
+				const text = pyodide.runPython(`
+import io, re
 from pypdf import PdfReader
-
 reader = PdfReader(io.BytesIO(bytes(_pdf_bytes)))
 pages_text = []
 for page in reader.pages:
     t = page.extract_text()
     if t:
         pages_text.append(t)
-
-import re
 result = ' '.join(pages_text)
 result = re.sub(r'\\s+', ' ', result).strip()
 result
 `);
-			pyodide.globals.delete('_pdf_bytes');
-			return text || '';
-		} catch (e) {
-			console.error('PDF extraction error:', e);
-			return '';
+				pyodide.globals.delete('_pdf_bytes');
+				if (text && text.trim().length > 20) return text;
+			} catch (e) {
+				console.warn('pypdf extraction failed:', e);
+			}
 		}
+
+		// Step 2: Fall back to OCR (for scanned/image PDFs)
+		if (window.pdfjsLib && window.Tesseract) {
+			try {
+				return await ocrPdf(file);
+			} catch (e) {
+				console.error('OCR failed:', e);
+			}
+		}
+		return '';
+	}
+
+	async function ocrPdf(file) {
+		status = 'Scanned PDF detected. Running OCR (this may take 30-60 seconds)...';
+		const bytes = await file.arrayBuffer();
+		const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+		const numPages = pdf.numPages;
+		const pageTexts = [];
+
+		for (let i = 1; i <= numPages; i++) {
+			status = `Running OCR on page ${i} of ${numPages}...`;
+			const page = await pdf.getPage(i);
+			const viewport = page.getViewport({ scale: 2.0 });
+			const canvas = document.createElement('canvas');
+			canvas.width = viewport.width;
+			canvas.height = viewport.height;
+			const ctx = canvas.getContext('2d');
+			await page.render({ canvasContext: ctx, viewport }).promise;
+
+			const { data: { text } } = await window.Tesseract.recognize(canvas, 'eng', {
+				logger: m => {
+					if (m.status === 'recognizing text') {
+						status = `OCR page ${i}/${numPages}: ${Math.round(m.progress * 100)}%`;
+					}
+				}
+			});
+			pageTexts.push(text);
+		}
+
+		return pageTexts.join(' ').replace(/\s+/g, ' ').trim();
 	}
 </script>
 

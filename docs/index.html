@@ -7,11 +7,18 @@
 	<title>AI Trust Dashboard</title>
 	<script src="https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js" crossorigin="anonymous"></script>
 	<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" crossorigin="anonymous"></script>
-	<link href="./_app/immutable/entry/start.BhH-SwPd.js" rel="modulepreload">
-		<link href="./_app/immutable/chunks/DE4a0HYs.js" rel="modulepreload">
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.js" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" crossorigin="anonymous"></script>
+	<script>
+		if (window['pdfjsLib']) {
+			window['pdfjsLib'].GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js';
+		}
+	</script>
+	<link href="./_app/immutable/entry/start.B9fP3Wsr.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/BNARs_o9.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/ClSAPf6j.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/C8gXDUDg.js" rel="modulepreload">
-		<link href="./_app/immutable/entry/app.DMY_ykCg.js" rel="modulepreload">
+		<link href="./_app/immutable/entry/app.CKv3tz9R.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/BcgnSMxp.js" rel="modulepreload">
 		<link href="./_app/immutable/chunks/DXLwiZ0H.js" rel="modulepreload">
 		
@@ -20,7 +27,7 @@
 	
 			<script>
 				{
-					__sveltekit_1x4g90b = {
+					__sveltekit_8xrf1z = {
 						base: new URL(".", location).pathname.slice(0, -1),
 						assets: "/vibe_forward"
 					};
@@ -28,8 +35,8 @@
 					const element = document.currentScript.parentElement;
 
 					Promise.all([
-						import("./_app/immutable/entry/start.BhH-SwPd.js"),
-						import("./_app/immutable/entry/app.DMY_ykCg.js")
+						import("./_app/immutable/entry/start.B9fP3Wsr.js"),
+						import("./_app/immutable/entry/app.CKv3tz9R.js")
 					]).then(([kit, app]) => {
 						kit.start(app, element);
 					});
