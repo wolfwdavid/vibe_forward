@@ -6,10 +6,9 @@
 	export let toolResults;
 
 	let chartDiv;
-	let Plotly;
-
-	async function render() {
-		if (!chartDiv || !Plotly) return;
+	function render() {
+		if (!chartDiv || !window.Plotly) return;
+		const Plotly = window.Plotly;
 		const dark = $theme === 'dark';
 		const labels = [], scores = [], hover = [];
 		for (const t of Object.values(toolResults)) {
@@ -31,14 +30,11 @@
 		}, { responsive: true });
 	}
 
-	onMount(async () => {
-		Plotly = (await import('plotly.js-basic-dist-min')).default;
-		render();
-	});
+	onMount(() => render());
 
-	$: if (Plotly) { toolResults; $theme; render(); }
+	$: toolResults, $theme, render();
 
-	onDestroy(() => { if (chartDiv && Plotly) Plotly.purge(chartDiv); });
+	onDestroy(() => { if (chartDiv && window.Plotly) window.Plotly.purge(chartDiv); });
 </script>
 
 <div bind:this={chartDiv} role="img" aria-label="Trust dimensions radar chart"></div>

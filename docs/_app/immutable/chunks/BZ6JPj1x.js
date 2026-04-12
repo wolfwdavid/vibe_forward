@@ -1,4 +1,4 @@
-import{Y as e,et as t}from"./CHgd6VyO.js";import"./zoEgqEza.js";t();var n=e(!1),r=e(null),i=e(`Initializing...`),a=null;async function o(e=``){try{i.set(`Loading Python runtime (first visit may take a few seconds)...`),a=await window.loadPyodide(),i.set(`Loading analysis packages...`);let t=await(await fetch(`${e}/python_packages.zip`)).arrayBuffer();a.unpackArchive(t,`zip`,{extractDir:`/packages`}),a.runPython(`import sys; sys.path.insert(0, '/packages')`),i.set(`Verifying engine...`),a.runPython(`from trust_engine import TrustEngine`),a.runPython(`
+import{$ as e,J as t}from"./DjlCnHRr.js";import"./D7Ec1xQ5.js";e();var n=t(!1),r=t(null),i=t(`Initializing...`),a=null;async function o(e=``){try{i.set(`Loading Python runtime (first visit may take a few seconds)...`),a=await window.loadPyodide(),i.set(`Loading analysis packages...`);let t=await(await fetch(`${e}/python_packages.zip`)).arrayBuffer();a.unpackArchive(t,`zip`,{extractDir:`/packages`}),a.runPython(`import sys; sys.path.insert(0, '/packages')`),i.set(`Verifying engine...`),a.runPython(`from trust_engine import TrustEngine`),a.runPython(`
 import json
 
 def _serialize_report(report):
@@ -31,4 +31,4 @@ from trust_engine import TrustEngine
 _engine = TrustEngine(enabled_tools=${JSON.stringify(t)})
 _report = _engine.analyze(${JSON.stringify(e)})
 _serialize_report(_report)
-`,r=a.runPython(n);return JSON.parse(r)}function c(){return localStorage.getItem(`theme`)||(window.matchMedia(`(prefers-color-scheme: dark)`).matches?`dark`:`light`)}var l=e(c());function u(){l.update(e=>e===`dark`?`light`:`dark`)}l.subscribe(e=>{document.body.classList.toggle(`dark`,e===`dark`),localStorage.setItem(`theme`,e)});export{r as a,i,u as n,n as o,o as r,s,l as t};
+`,r=a.runPython(n);return JSON.parse(r)}function c(){return localStorage.getItem(`theme`)||(window.matchMedia(`(prefers-color-scheme: dark)`).matches?`dark`:`light`)}var l=t(c());function u(){l.update(e=>e===`dark`?`light`:`dark`)}l.subscribe(e=>{document.body.classList.toggle(`dark`,e===`dark`),localStorage.setItem(`theme`,e)});export{r as a,i,u as n,n as o,o as r,s,l as t};

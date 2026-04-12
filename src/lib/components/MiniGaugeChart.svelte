@@ -7,10 +7,9 @@
 	export let label;
 
 	let chartDiv;
-	let Plotly;
-
-	async function render() {
-		if (!chartDiv || !Plotly) return;
+	function render() {
+		if (!chartDiv || !window.Plotly) return;
+		const Plotly = window.Plotly;
 		const dark = $theme === 'dark';
 		const c = sevColor(score, dark);
 		Plotly.newPlot(chartDiv, [{
@@ -29,14 +28,11 @@
 		}], { height: 200, margin: { l: 15, r: 15, t: 45, b: 10 }, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)' }, { responsive: true });
 	}
 
-	onMount(async () => {
-		Plotly = (await import('plotly.js-basic-dist-min')).default;
-		render();
-	});
+	onMount(() => render());
 
-	$: if (Plotly) { score; label; $theme; render(); }
+	$: score, label, $theme, render();
 
-	onDestroy(() => { if (chartDiv && Plotly) Plotly.purge(chartDiv); });
+	onDestroy(() => { if (chartDiv && window.Plotly) window.Plotly.purge(chartDiv); });
 </script>
 
 <div bind:this={chartDiv} role="img" aria-label="{label}: {Math.round(score * 100)}%"></div>
