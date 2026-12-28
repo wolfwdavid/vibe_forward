@@ -4,7 +4,7 @@ A multi-dimensional trust analysis system for AI-generated text. Paste any AI ou
 
 **Live Demo:** [wolfwdavid.github.io/vibe_forward](https://wolfwdavid.github.io/vibe_forward/)
 
-Email: cdw8481@nyu.edu
+GitHub: [wolfwdavid](https://github.com/wolfwdavid)
 
 Built for the **vibeFORWARD Hackathon** — Track 1: Trust & Transparency.
 
