@@ -14,9 +14,9 @@ Built for the **vibeFORWARD Hackathon** — Track 1: Trust & Transparency.
 
 The AI Trust Dashboard answers one question: **"Can I trust this AI output?"**
 
-It analyzes text across 9 dimensions, each powered by a dedicated analysis engine:
+It scores text across 9 dimensions using heuristic, keyword- and regex-based text features. The 9 tool packages share one generic template (same pipeline code, different names and labels); the per-dimension scores come from weighted feature counts in `trust_engine/engine.py`:
 
-| Dimension | What It Checks |
+| Dimension | What It Is Meant to Indicate |
 |-----------|---------------|
 | **Hallucination Detection** | Factual claims not grounded in evidence |
 | **Source Grounding** | Whether outputs are anchored to known sources |
@@ -27,6 +27,8 @@ It analyzes text across 9 dimensions, each powered by a dedicated analysis engin
 | **Content Provenance** | Origin and authenticity tracking of AI content |
 | **Model Lineage** | Traceability from training data to deployment |
 | **Model Audit** | Pre-deployment safety, fairness, and compliance |
+
+These scores are surface-level proxies (citation, URL, number, hedging and absolute-word densities). The code does not verify facts, check claims against sources, or inspect any model, so there is no actual hallucination-detection or grounding logic.
 
 Each dimension produces a **0-100% score** with a human-readable verdict (e.g., "Minimal hallucination risk" or "Poorly grounded"). Scores are weighted into a **composite trust score** with an overall trust level: HIGH, MODERATE, LOW, or VERY LOW.
 
@@ -74,10 +76,12 @@ Each dimension produces a **0-100% score** with a human-readable verdict (e.g., 
 
 ### Scoring Formula
 
-Each tool scores text using: `0.6 * completeness + 0.4 * complexity`
+Each tool's own template score is `0.6 * completeness + 0.4 * complexity`:
 
 - **Completeness**: fraction of non-null data fields (richer text = more fields populated)
 - **Complexity**: `min(len(str(data)) / 1000, 1.0)` (longer, more detailed text scores higher)
+
+`TrustEngine` overrides that generic score with a per-dimension weighted sum of the text features below (`_score_tool` in `trust_engine/engine.py`) — for example, the hallucination score rewards citation, hedging, date and number density and penalizes absolute words.
 
 The **composite trust score** is a weighted average across all 9 tools:
 - Verification (hallucination + grounding): 35%
@@ -97,7 +101,7 @@ Before scoring, the engine extracts analytical features from the input:
 - Technical terminology
 - Lexical diversity (unique words / total words)
 
-These features influence each tool's input data differently, producing differentiated scores across dimensions.
+These features are weighted differently per dimension, producing differentiated scores across dimensions.
 
 ---
 
@@ -144,8 +148,8 @@ vibe_forward/
     score_interpreter.py    # Score-to-verdict mapping, recommendations
 
   tools/                    # 10 analysis & visualization tools
-    hallucination_detect/   # Hallucination detection engine
-    grounding_engine/       # Source grounding verification
+    hallucination_detect/   # Hallucination dimension (template package)
+    grounding_engine/       # Source grounding dimension (template package)
     interpretability_engine/# Model interpretability analysis
     transparency_report/    # Transparency documentation
     explainability_doc/     # Explainability documentation
@@ -160,14 +164,13 @@ vibe_forward/
     styles.py               # WCAG 2.2 AAA CSS
 
   docs/                     # Generated static site (GitHub Pages)
-    index.html              # Full HTML5 page
-    app.js                  # Pyodide bootstrap + Plotly.js charts + UI
-    style.css               # WCAG AAA CSS
+    index.html              # SvelteKit static build entry (`npm run deploy`)
+    _app/                   # Built JS/CSS (Pyodide bootstrap + Plotly.js charts + UI)
     python_packages.zip     # Bundled Python packages
     qr-code.png             # QR code linking to live site
 ```
 
-Each tool follows the same internal architecture:
+Each of the 9 analysis tools is the same template with class names and labels changed:
 ```
 tool_name/
   __init__.py     # Package exports
